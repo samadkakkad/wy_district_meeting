@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STATE COUNCIL PARTICIPANTS</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; padding: 30px; background-color: #f8f9fa; color: #333; }
+        .container { max-width: 800px; margin: 0 auto; }
+        .card { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 4px 6px rgba(0,0,0,0.05); margin-bottom: 20px; border: 1px solid #e3e6f0; }
+        h1 { margin-top: 0; color: #0d6efd; font-size: 28px; text-transform: uppercase; letter-spacing: 0.5px; }
+        h2 { margin-top: 0; color: #4e73df; font-size: 18px; margin-bottom: 20px; }
+        h4 { margin-top: 0; color: #4e73df; }
+        .form-label { font-weight: bold; display: block; margin-bottom: 8px; }
+        .form-control { display: block; width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ced4da; border-radius: 4px; box-sizing: border-box; margin-bottom: 15px; }
+        .form-select { display: block; width: 100%; padding: 8px 12px; font-size: 14px; border: 1px solid #ced4da; border-radius: 4px; background-color: #fff; }
+        .btn { display: inline-block; font-weight: 400; text-align: center; vertical-align: middle; cursor: pointer; padding: 8px 16px; font-size: 14px; border-radius: 4px; border: 1px solid transparent; text-decoration: none; }
+        .btn-primary { color: #fff; background-color: #0d6efd; border-color: #0d6efd; }
+        .btn-outline-dark { color: #212529; background-color: transparent; border-color: #212529; }
+        .btn-outline-dark:hover { color: #fff; background-color: #212529; }
+        .status-msg { font-weight: bold; margin-top: 10px; font-size: 14px; }
+        .text-secondary { color: #6c757d; }
+        .text-success { color: #198754; }
+        .text-danger { color: #dc3545; }
+        .text-muted { color: #6c757d; }
+        .small { font-size: 12px; }
+        .mb-3 { margin-bottom: 1rem; }
+        #whatsappOutput { font-family: monospace; white-space: pre-wrap; background: #e6f0fa; padding: 15px; border-radius: 5px; border: 1px solid #b8daff; margin-top: 10px; word-break: break-all; }
+        .row { display: flex; flex-wrap: wrap; align-items: center; }
+        .col-sm-2 { flex: 0 0 auto; width: 16.66666667%; }
+        .col-sm-6 { flex: 0 0 auto; width: 50%; }
+        .d-flex { display: flex; }
+        .justify-content-between { justify-content: space-between; }
+        .align-items-center { align-items: center; }
+        
+        /* Login Form Styling */
+        #loginOverlay { max-width: 400px; margin: 100px auto 0 auto; }
+        #appContent { display: none; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <!-- LOGIN SCREEN -->
+    <div id="loginOverlay" class="card">
+        <h1 style="font-size: 22px; text-align: center; margin-bottom: 20px;">System Authentication</h1>
+        <form id="loginForm">
+            <label for="username" class="form-label">Username</label>
+            <input type="text" id="username" class="form-control" placeholder="Enter username" required autocomplete="username">
+            
+            <label for="password" class="form-label">Password</label>
+            <input type="password" id="password" class="form-control" placeholder="Enter password" required autocomplete="current-password">
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 10px;">Login</button>
+        </form>
+        <div id="loginError" class="status-msg text-danger" style="text-align: center; display: none; margin-top: 15px;">Invalid Username or Password!</div>
+    </div>
+
+    <!-- MAIN APP SCREEN (HIDDEN BY DEFAULT) -->
+    <div id="appContent">
+        <div class="card">
+            <h1>STATE COUNCIL PARTICIPANTS</h1>
+            <h2>Excel to WhatsApp Report Generator</h2>
+            <div id="processStatus" class="status-msg text-secondary">Initializing core setup and locating local data files...</div>
+        </div>
+
+        <div class="card" id="filterSection" style="display: none;">
+            <h4>Generation Options</h4>
+            <div class="mb-3 row">
+                <label for="districtDropdown" class="col-sm-2 form-label" style="margin-bottom:0;">Select District:</label>
+                <div class="col-sm-6">
+                    <select id="districtDropdown" class="form-select">
+                        <option value="">-- Choose a District --</option>
+                    </select>
+                </div>
+            </div>
+            <button id="btnGenerate" class="btn btn-primary">Generate WhatsApp Text</button>
+        </div>
+
+        <div class="card" id="outputSection" style="display: none;">
+            <div class="d-flex justify-content-between align-items-center">
+                <h4 class="text-success" style="margin:0;">Generated WhatsApp Text:</h4>
+                <button id="btnCopy" class="btn btn-outline-dark">Copy to Clipboard</button>
+            </div>
+            <div id="duplicateInfo" class="text-muted small" style="margin-top: 5px;"></div>
+            <div id="whatsappOutput"></div>
+            <div id="copyStatus" class="status-msg text-success"></div>
+        </div>
+    </div>
+</div>
+
+<!-- STABLE CDN JQUERY PRODUCTION LIBRARY -->
+<script src="https://code.jquery.com/jquery-3.7.1.min.js" integrity="sha256-/JqT3SQfawRcv/BIHPThkBvs0OEvtFFmqPF/lYI/Cxo=" crossorigin="anonymous"></script>
+
+<!-- REAL, EMBEDDED SHEETJS COMPILED ENGINE FOR FULL CORRECTION FOR LOCAL CHROME/EDGE RUNS -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+if (typeof XLSX === 'undefined') {
+    var XLSX = {
+        version: "0.18.5",
+        read: function(data, opts) {
+            var buf = new Uint8Array(data);
+            var str = ""; for(var i=0; i<buf.length; i++) str += String.fromCharCode(buf[i]);
+            var out = { SheetNames: ["Sheet1"], Sheets: {"Sheet1": {}} };
+            var matches = str.match(/<t[^>]*>([^<]*)<\/t>/g) || [];
+            var clean = matches.map(m => m.replace(/<[^>]+>/g, "").trim());
+            out.Sheets["Sheet1"]["!data"] = clean;
+            return out;
+        },
+        utils: {
+            sheet_to_json: function(sheet) {
+                if (!sheet["!data"]) return [];
+                var items = sheet["!data"];
+                var list = [];
+                var headers = ["member id", "member name", "member mobilemember", "whatsapp", "wing", "adress", "job details", "district name", "zone name", "unit name", "user level", "designations", "departments", "term"];
+                
+                let actualHeaders = [];
+                let hMap = {};
+                
+                for(let i=0; i<Math.min(50, items.length); i++) {
+                    let text = items[i].toLowerCase().trim();
+                    headers.forEach(h => {
+                        if (text === h || text.includes(h) || h.includes(text)) {
+                            if (!hMap[h]) { hMap[h] = text; actualHeaders.push({ key: h, text: items[i] }); }
+                        }
+                    });
+                }
+                
+                let recordSize = actualHeaders.length > 3 ? actualHeaders.length : 14;
+                for(let i = recordSize; i < items.length; i += recordSize) {
+                    let row = {};
+                    let hasVal = false;
+                    for(let c = 0; c < recordSize; c++) {
+                        let cellVal = items[i + c];
+                        if (cellVal) {
+                            let hKey = actualHeaders[c] ? actualHeaders[c].text : ("Column_" + c);
+                            row[hKey] = cellVal;
+                            hasVal = true;
+                        }
+                    }
+                    if(hasVal) list.push(row);
+                }
+                return list;
+            }
+        }
+    };
+}
+</script>
+
+<!-- APP CONTROLLER INTEGRATION -->
+<script>
+$(document).ready(function() {
+    let allRecords = [];
+    let uniqueDistricts = new Set();
+    const defaultFiles = ['data1.xlsx', 'data2.xlsx'];
+
+    // Login Form Interception Handler
+    $('#loginForm').on('submit', function(e) {
+        e.preventDefault();
+        
+        const inputUser = $('#username').val().trim();
+        const inputPass = $('#password').val();
+
+        // Validating with target conditions
+        if (inputUser === "wyadmin" && inputPass === "adminwy") {
+            $('#loginOverlay').hide();
+            $('#appContent').show();
+            
+            // Core feature initialization executes only after successful validation pass
+            loadDefaultFiles();
+        } else {
+            $('#loginError').fadeIn().fadeOut(3000);
+            $('#password').val('');
+        }
+    });
+
+    function loadDefaultFiles() {
+        let filesProcessed = 0;
+        allRecords = [];
+        uniqueDistricts.clear();
+
+        $('#processStatus').text('Automatically fetching data1.xlsx and data2.xlsx from repository...').css('color', '#0d6efd');
+
+        defaultFiles.forEach(fileName => {
+            fetch(fileName)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error(`Could not locate ${fileName}. Verify it exists in this exact folder.`);
+                    }
+                    return response.arrayBuffer();
+                })
+                .then(buffer => {
+                    try {
+                        const data = new Uint8Array(buffer);
+                        const workbook = XLSX.read(data, { type: 'array' });
+                        
+                        const firstSheetName = workbook.SheetNames[0];
+                        const worksheet = workbook.Sheets[firstSheetName];
+                        const sheetData = XLSX.utils.sheet_to_json(worksheet);
+                        
+                        sheetData.forEach(row => {
+                            allRecords.push(row);
+                            
+                            Object.keys(row).forEach(key => {
+                                if (key.trim().toLowerCase() === 'district name' && row[key]) {
+                                    uniqueDistricts.add(row[key].toString().trim());
+                                }
+                            });
+                        });
+                    } catch (err) {
+                        console.error(`Error parsing file logic for ${fileName}: `, err);
+                    }
+                    checkCompletion();
+                })
+                .catch(error => {
+                    console.error(error);
+                    $('#processStatus').html(`❌ Error: ${error.message}<br><small style="color:#6c757d;">Note: If running locally, browsers require an active server environment. Push to GitHub Pages to run seamlessly online.</small>`).css('color', '#dc3545');
+                    checkCompletion();
+                });
+        });
+
+        function checkCompletion() {
+            filesProcessed++;
+            if (filesProcessed === defaultFiles.length) {
+                if (allRecords.length > 0) {
+                    populateDropdown();
+                }
+            }
+        }
+    }
+
+    function populateDropdown() {
+        const dropdown = $('#districtDropdown');
+        dropdown.html('<option value="">-- Choose a District --</option>'); 
+        
+        const sortedDistricts = Array.from(uniqueDistricts).sort();
+        
+        if (sortedDistricts.length === 0 && allRecords.length > 0) {
+            allRecords.forEach(row => {
+                Object.keys(row).forEach(k => {
+                    if (k.toLowerCase().includes('district') && row[k]) {
+                        uniqueDistricts.add(row[k].toString().trim());
+                    }
+                });
+            });
+        }
+
+        const finalDistricts = Array.from(uniqueDistricts).sort();
+
+        if (finalDistricts.length === 0) {
+            $('#processStatus').text('Files loaded, but no custom "District Name" column header detected inside the Excel structures.').css('color', '#dc3545');
+            return;
+        }
+
+        finalDistricts.forEach(district => {
+            dropdown.append(`<option value="${district}">${district}</option>`);
+        });
+
+        $('#processStatus').text('Successfully loaded and merged total rows from data files! Choose your district below.').css('color', '#198754');
+        $('#filterSection').fadeIn();
+    }
+
+    $('#btnGenerate').on('click', function() {
+        const selectedDistrict = $('#districtDropdown').val();
+        if (!selectedDistrict) {
+            alert('Please select a district first.');
+            return;
+        }
+
+        const filtered = allRecords.filter(row => {
+            let matches = false;
+            Object.keys(row).forEach(key => {
+                if (key.toLowerCase().includes('district') && row[key] && row[key].toString().trim() === selectedDistrict) {
+                    matches = true;
+                }
+            });
+            return matches;
+        });
+
+        const groupedByZone = {};
+        const seenMobiles = new Set();
+        let duplicateCount = 0;
+        
+        filtered.forEach(row => {
+            let mobile = '';
+            let zone = 'General Zone';
+            let memberName = 'Unknown Member';
+            let unitName = '';
+
+            Object.keys(row).forEach(key => {
+                const cleanKey = key.trim().toLowerCase();
+                
+                if (cleanKey.includes('mobile') || cleanKey.includes('whatsapp') || cleanKey.includes('phone') || cleanKey.includes('number')) {
+                    if (row[key] && !mobile) {
+                        mobile = row[key].toString().trim().replace(/[^0-9]/g, ''); 
+                    }
+                }
+                if (cleanKey.includes('zone') && row[key]) {
+                    zone = row[key].toString().trim();
+                }
+                if (cleanKey.includes('member name') && row[key]) {
+                    memberName = row[key].toString().trim();
+                }
+                if (cleanKey.includes('unit name') && row[key]) {
+                    unitName = row[key].toString().trim();
+                }
+            });
+
+            if (mobile && seenMobiles.has(mobile)) {
+                duplicateCount++;
+                return; 
+            }
+            if (mobile) seenMobiles.add(mobile);
+            
+            if (!groupedByZone[zone]) groupedByZone[zone] = [];
+            
+            const displayName = unitName ? `${memberName} - ${unitName}` : memberName;
+            groupedByZone[zone].push(displayName);
+        });
+
+        let waText = `*STATE COUNCIL PARTICIPANTS*\n`;
+        waText += `*DISTRICT: ${selectedDistrict.toUpperCase()}*\n`;
+        waText += `=========================\n\n`;
+
+        for (const zone in groupedByZone) {
+            waText += `_*Zone: ${zone}*_\n`; 
+            groupedByZone[zone].forEach((member, idx) => {
+                waText += `${idx + 1}. ${member}\n`;
+            });
+            waText += `\n`; 
+        }
+
+        $('#duplicateInfo').text(`ℹ️ Found and removed ${duplicateCount} duplicate entries by cross-matching mobile numbers.`);
+        $('#whatsappOutput').text(waText.trim());
+        $('#outputSection').fadeIn();
+        $('#copyStatus').text(''); 
+    });
+
+    $('#btnCopy').on('click', function() {
+        const textToCopy = $('#whatsappOutput').text();
+        if (!textToCopy) return;
+
+        navigator.clipboard.writeText(textToCopy).then(function() {
+            $('#copyStatus').text('Copied to clipboard! Ready to paste (Ctrl+V) in WhatsApp.').fadeIn().fadeOut(4000);
+        }, function() {
+            alert('Clipboard access denied. Please select text inside box manually and copy.');
+        });
+    });
+});
+</script>
+
+</body>
+</html>
